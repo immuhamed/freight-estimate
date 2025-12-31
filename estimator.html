@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instant Freight Estimator V2</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.15); width: 450px; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        .input-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .input-group { flex: 1; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9rem; color: #34495e; }
+        input { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background-color: #0056b3; }
+        
+        #result { margin-top: 25px; padding: 20px; background-color: #e3f2fd; border-radius: 8px; border: 1px solid #90caf9; display: none; }
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+        .final-charge { font-size: 1.1rem; color: #d32f2f; font-weight: bold; border-top: 1px solid #bbdefb; padding-top: 10px; margin-top: 10px; }
+        .recommendation { background: #fff; padding: 10px; border-radius: 5px; margin-top: 10px; border-left: 4px solid #28a745; font-weight: bold; color: #2e7d32; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>📦 Freight Estimator</h2>
+        
+        <div class="input-row">
+            <div class="input-group">
+                <label>Length (cm)</label>
+                <input type="number" id="length" placeholder="0">
+            </div>
+            <div class="input-group">
+                <label>Width (cm)</label>
+                <input type="number" id="width" placeholder="0">
+            </div>
+            <div class="input-group">
+                <label>Height (cm)</label>
+                <input type="number" id="height" placeholder="0">
+            </div>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>No. of Pieces</label>
+                <input type="number" id="count" value="1">
+            </div>
+            <div class="input-group">
+                <label>Gross Weight/Piece (kg)</label>
+                <input type="number" id="weight" placeholder="0">
+            </div>
+        </div>
+
+        <button onclick="calculateFreight()">Calculate Chargeable Weight</button>
+
+        <div id="result">
+            <div class="result-row"><span>Total Volume:</span> <strong id="volOutput">0</strong></div>
+            <div class="result-row"><span>Actual Total Weight:</span> <strong id="actWeightOutput">0</strong></div>
+            <div class="result-row"><span>Air Volumetric Weight:</span> <strong id="airVolOutput">0</strong></div>
+            
+            <div class="final-charge">
+                Chargeable Weight: <span id="chargeableOutput">0</span> kg
+            </div>
+            
+            <div class="recommendation" id="recommendationBox">
+                Suggestion: <span id="suggestion"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateFreight() {
+            // 1. Get Inputs
+            let l = parseFloat(document.getElementById('length').value) || 0;
+            let w = parseFloat(document.getElementById('width').value) || 0;
+            let h = parseFloat(document.getElementById('height').value) || 0;
+            let count = parseFloat(document.getElementById('count').value) || 1;
+            let unitWeight = parseFloat(document.getElementById('weight').value) || 0;
+
+            // 2. Calculations
+            
+            // Volume in CBM: (L*W*H / 1,000,000) * pieces
+            let totalVolumeCBM = ((l * w * h) / 1000000) * count;
+
+            // Actual Gross Weight
+            let totalActualWeight = unitWeight * count;
+
+            // Volumetric Weight (Air Standard = Divisor 6000)
+            let airVolumetricWeight = ((l * w * h) / 6000) * count;
+
+            // 3. Intelligent Logic
+            // Air Freight Chargeable is the Higher of Actual vs Volumetric
+            let chargeableWeight = Math.max(totalActualWeight, airVolumetricWeight);
+
+            // 4. Recommendation Engine
+            let suggestionText = "";
+            
+            // Logic: If volume > 1 CBM or Weight > 150kg, suggest Sea.
+            // Sea Freight is usually viable for shipments larger than 1 CBM or 100kg+
+            if (totalVolumeCBM >= 1 || chargeableWeight > 150) {
+                suggestionText = "🌊 Sea Freight LCL (High Volume/Weight)";
+                // Note: For Sea LCL, chargeable is usually 1 CBM = 1000kg.
+                // But for this simplified assignment, we stick to the calculated chargeable.
+            } else {
+                suggestionText = "✈️ Air Freight (Best for small/urgent cargo)";
+            }
+
+            // 5. Output to Screen
+            document.getElementById('volOutput').innerText = totalVolumeCBM.toFixed(3) + " CBM";
+            document.getElementById('actWeightOutput').innerText = totalActualWeight.toFixed(2) + " kg";
+            document.getElementById('airVolOutput').innerText = airVolumetricWeight.toFixed(2) + " kg";
+            
+            document.getElementById('chargeableOutput').innerText = chargeableWeight.toFixed(2);
+            document.getElementById('suggestion').innerText = suggestionText;
+
+            document.getElementById('result').style.display = "block";
+        }
+    </script>
+</body>
+</html>
